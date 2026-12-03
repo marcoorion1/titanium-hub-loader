@@ -62,7 +62,6 @@ if isValidKey(script_key) then
 	return
 end
 
--- Try reading from clipboard if the executor supports getclipboard()
 if type(getclipboard) == "function" then
 	local ok, clip = pcall(getclipboard)
 	if ok and isValidKey(clip) then
@@ -71,7 +70,6 @@ if type(getclipboard) == "function" then
 	end
 end
 
--- Fallback: minimal paste prompt so the user can paste their copied key into script_key
 local uiParent = (type(gethui) == "function" and select(2, pcall(gethui))) or CoreGui
 local gui = Instance.new("ScreenGui")
 gui.Name = "TitaniumKeyPrompt"
