@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local MM2 = 142823291
 local SellLemons = 79268393072444
@@ -11,6 +12,8 @@ local GAME_SCRIPTS = {
 }
 
 local KEY_SYSTEM_URL = "https://vampauth.com/ECC7C09348EF4C2A/flow"
+local KEY_FOLDER = "TitaniumHub"
+local SAVED_KEY_FILE = KEY_FOLDER .. "/saved_key.txt"
 
 script_key = script_key or "PASTE-YOUR-KEY-HERE"
 
@@ -31,6 +34,46 @@ local function isValidKey(key)
 	return type(key) == "string" and key ~= "" and key ~= "PASTE-YOUR-KEY-HERE"
 end
 
+local function trimKey(raw)
+	if type(raw) ~= "string" then
+		return ""
+	end
+	return (raw:gsub("^%s*(.-)%s*$", "%1"))
+end
+
+local function loadSavedKey()
+	if type(isfile) == "function" and type(readfile) == "function" and isfile(SAVED_KEY_FILE) then
+		local ok, saved = pcall(readfile, SAVED_KEY_FILE)
+		if ok then
+			local cleaned = trimKey(saved)
+			if isValidKey(cleaned) then
+				return cleaned
+			end
+		end
+	end
+	return nil
+end
+
+local function saveKeyToDisk(key)
+	if not isValidKey(key) or type(writefile) ~= "function" then
+		return
+	end
+	pcall(function()
+		if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(KEY_FOLDER) then
+			makefolder(KEY_FOLDER)
+		end
+		writefile(SAVED_KEY_FILE, key)
+	end)
+end
+
+local function clearSavedKey()
+	if type(delfile) == "function" and type(isfile) == "function" and isfile(SAVED_KEY_FILE) then
+		pcall(delfile, SAVED_KEY_FILE)
+	elseif type(writefile) == "function" and type(isfile) == "function" and isfile(SAVED_KEY_FILE) then
+		pcall(writefile, SAVED_KEY_FILE, "")
+	end
+end
+
 local function runLoader(key)
 	script_key = key
 	if type(getgenv) == "function" then
@@ -44,32 +87,47 @@ local function runLoader(key)
 		return game:HttpGet(targetScriptUrl)
 	end)
 	if not ok or type(source) ~= "string" or source == "" then
+		clearSavedKey()
 		kickWithMessage("[Titanium Hub] Failed to fetch script: " .. tostring(source))
 		return
 	end
 
 	local fn, compileErr = loadstring(source)
 	if not fn then
+		clearSavedKey()
 		kickWithMessage("[Titanium Hub] Failed to compile script: " .. tostring(compileErr))
 		return
 	end
 
+	saveKeyToDisk(key)
 	fn()
 end
 
-if isValidKey(script_key) then
-	runLoader(script_key)
+-- Hold LeftShift while executing to reset/clear a saved key and re-enter a new one.
+if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+	clearSavedKey()
+elseif isValidKey(script_key) then
+	runLoader(trimKey(script_key))
 	return
-end
-
-if type(getclipboard) == "function" then
-	local ok, clip = pcall(getclipboard)
-	if ok and isValidKey(clip) then
-		runLoader((clip:gsub("^%s*(.-)%s*$", "%1")))
+else
+	local savedKey = loadSavedKey()
+	if savedKey then
+		runLoader(savedKey)
 		return
 	end
 end
 
+-- Try reading from clipboard if the executor supports getclipboard()
+if type(getclipboard) == "function" then
+	local ok, clip = pcall(getclipboard)
+	local cleaned = ok and trimKey(clip) or ""
+	if isValidKey(cleaned) then
+		runLoader(cleaned)
+		return
+	end
+end
+
+-- Fallback: minimal paste prompt so the user can paste their copied key into script_key
 local uiParent = (type(gethui) == "function" and select(2, pcall(gethui))) or CoreGui
 local gui = Instance.new("ScreenGui")
 gui.Name = "TitaniumKeyPrompt"
