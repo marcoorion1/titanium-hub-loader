@@ -3,7 +3,7 @@ local CoreGui = game:GetService("CoreGui")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
-local MM2 = 142823291
+local MM2 = 80469437126309
 local SellLemons = 79268393072444
 
 local GAME_SCRIPTS = {
